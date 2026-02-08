@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neo4j Graph Viewer</title>
+    <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        header {
+            background: #16213e;
+            padding: 15px 20px;
+            border-bottom: 1px solid #0f3460;
+        }
+        header h1 {
+            font-size: 1.5rem;
+            color: #e94560;
+        }
+        .container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        .sidebar {
+            width: 350px;
+            background: #16213e;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid #0f3460;
+        }
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        #graph {
+            flex: 1;
+            background: #0f0f23;
+            min-height: 500px;
+            height: 100%;
+        }
+        .query-section {
+            margin-bottom: 20px;
+        }
+        .query-section h3 {
+            margin-bottom: 10px;
+            color: #e94560;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 12px;
+            border: 1px solid #0f3460;
+            border-radius: 6px;
+            background: #1a1a2e;
+            color: #eee;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 13px;
+            resize: vertical;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+        button {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #ff6b6b;
+        }
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+        .sample-queries {
+            margin-top: 20px;
+        }
+        .sample-query {
+            padding: 10px 12px;
+            background: #1a1a2e;
+            border: 1px solid #0f3460;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+        }
+        .sample-query:hover {
+            border-color: #e94560;
+            background: #232342;
+        }
+        .status-bar {
+            background: #16213e;
+            padding: 10px 20px;
+            font-size: 13px;
+            color: #888;
+            border-top: 1px solid #0f3460;
+        }
+        .status-bar.success {
+            color: #4ade80;
+        }
+        .status-bar.error {
+            color: #f87171;
+        }
+        .node-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #1a1a2e;
+            border: 1px solid #0f3460;
+            border-radius: 6px;
+            display: none;
+        }
+        .node-info h4 {
+            color: #e94560;
+            margin-bottom: 10px;
+        }
+        .node-info pre {
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: #aaa;
+        }
+        .legend {
+            margin-top: 20px;
+            padding: 15px;
+            background: #1a1a2e;
+            border: 1px solid #0f3460;
+            border-radius: 6px;
+        }
+        .legend h4 {
+            color: #e94560;
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Neo4j Graph Viewer</h1>
+    </header>
+    <div class="container">
+        <div class="sidebar">
+            <div class="query-section">
+                <h3>Cypher Query</h3>
+                <textarea id="queryInput" placeholder="Enter your Cypher query...">MATCH (m:Movie) RETURN m LIMIT 25</textarea>
+                <button id="executeBtn" onclick="executeQuery()">Execute Query</button>
+            </div>
+
+            <div class="sample-queries">
+                <h3>Sample Queries</h3>
+                <div id="sampleQueriesList"></div>
+            </div>
+
+            <div class="legend" id="legend">
+                <h4>Node Types</h4>
+                <div id="legendItems"></div>
+            </div>
+
+            <div class="node-info" id="nodeInfo">
+                <h4>Node Details</h4>
+                <pre id="nodeDetails"></pre>
+            </div>
+
+            <div class="node-info" id="debugPanel" style="display:block; max-height: 200px; overflow-y: auto;">
+                <h4>Debug Output</h4>
+                <pre id="debugOutput" style="font-size: 11px;">Waiting for query...</pre>
+            </div>
+        </div>
+        <div class="main">
+            <div id="graph"></div>
+            <div class="status-bar" id="statusBar">Ready. Enter a query and click Execute.</div>
+        </div>
+    </div>
+    <script src="js/app.js"></script>
+</body>
+</html>
